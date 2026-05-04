@@ -86,43 +86,81 @@ st.set_page_config(
     layout="wide",
 )
 
+
+# ==================== PASSWORD PROTECTION ====================
+def check_password():
+    """ตรวจสอบรหัสผ่านก่อนเข้าใช้งาน"""
+
+    def password_entered():
+        if st.session_state["password"] == st.secrets["APP_PASSWORD"]:
+            st.session_state["password_correct"] = True
+            del st.session_state["password"]
+        else:
+            st.session_state["password_correct"] = False
+
+    if "password_correct" not in st.session_state:
+        st.title("🔒 Article Analyzer")
+        st.markdown("### กรุณาใส่รหัสผ่านเพื่อเข้าใช้งาน")
+        st.text_input(
+            "รหัสผ่าน",
+            type="password",
+            on_change=password_entered,
+            key="password",
+        )
+        st.info("💡 ติดต่อเจ้าของแอปเพื่อขอรหัสผ่าน")
+        return False
+
+    elif not st.session_state["password_correct"]:
+        st.title("🔒 Article Analyzer")
+        st.text_input(
+            "รหัสผ่าน",
+            type="password",
+            on_change=password_entered,
+            key="password",
+        )
+        st.error("❌ รหัสผ่านไม่ถูกต้อง")
+        return False
+
+    else:
+        return True
+
+
+# เช็ครหัสผ่านก่อน ถ้าไม่ผ่านจะหยุดที่นี่
+if not check_password():
+    st.stop()
+
+
+# ==================== ดึง API KEY จาก SECRETS ====================
+api_key = st.secrets["GROQ_API_KEY"]
+
+
 # --- HEADER ---
 st.title("🤖 Article Analyzer")
 st.caption("วิเคราะห์บทความโฆษณาตาม Meta Policy ขับเคลื่อนด้วย Groq AI")
 
-# --- SIDEBAR: API KEY ---
+# --- SIDEBAR ---
 with st.sidebar:
     st.header("⚙️ ตั้งค่า")
 
-    api_key = st.text_input(
-        "🔑 Groq API Key",
-        type="password",
-        help="ขอฟรีที่ https://console.groq.com/keys",
-        placeholder="gsk_...",
-    )
-
-    if api_key:
-        st.success("✅ ใส่ API Key แล้ว")
-    else:
-        st.warning("⚠️ กรุณาใส่ Groq API Key")
+    st.success("✅ ระบบพร้อมใช้งาน")
 
     st.markdown("---")
 
-    with st.expander("📖 วิธีขอ Groq API Key (ฟรี)"):
+    with st.expander("ℹ️ เกี่ยวกับแอปนี้"):
         st.markdown("""
-        1. ไปที่ [console.groq.com](https://console.groq.com)
-        2. กด **Sign Up** → Continue with Google
-        3. คลิกเมนู **API Keys**
-        4. กด **Create API Key** → ตั้งชื่อ → Submit
-        5. คัดลอก Key ทันที (แสดงครั้งเดียว!)
-        6. วางในช่องด้านบน
+        **Article Analyzer** ช่วยวิเคราะห์บทความโฆษณา:
 
-        💰 **ฟรี 100%** — ~14,400 requests/วัน
+        - 📊 ให้คะแนนความน่าสนใจ
+        - ⚠️ ตรวจคำเสี่ยง Meta Policy
+        - ✨ เขียนบทความใหม่ให้
+        - 🎯 วิเคราะห์กลุ่มเป้าหมาย
+
+        ขับเคลื่อนด้วย **Groq AI** (Llama 3.3 70B)
         """)
 
     st.markdown("---")
-    st.caption("🔒 API Key ของคุณไม่ถูกเก็บไว้ที่ server")
-    st.caption("🌐 ทุกข้อมูลส่งตรงไปยัง Groq เท่านั้น")
+    st.caption("🔒 ใช้งานเฉพาะผู้ที่ได้รับอนุญาต")
+    st.caption("🌐 ข้อมูลส่งตรงไปยัง Groq เท่านั้น")
 
 
 # --- MAIN: INPUT ARTICLE ---
@@ -145,9 +183,7 @@ with col2:
 
 # --- ANALYZE & DISPLAY RESULT ---
 if analyze_button:
-    if not api_key:
-        st.error("⚠️ กรุณาใส่ Groq API Key ในแถบด้านซ้ายก่อน")
-    elif not article_text or len(article_text.strip()) < 50:
+    if not article_text or len(article_text.strip()) < 50:
         st.error("⚠️ บทความสั้นเกินไป กรุณาใส่บทความอย่างน้อย 50 ตัวอักษร")
     else:
         with st.spinner("🔍 กำลังวิเคราะห์... รอประมาณ 5-15 วินาที"):
